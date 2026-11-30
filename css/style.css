@@ -1,0 +1,173 @@
+/* <|------------------------------------------------------------------|>
+ *  |    _____ _  __   ____  __                                        |
+ *  |   | ____| | \ \ / /\ \/ /                                        |
+ *  |   |  _| | |  \ V /  \  /                                         |
+ *  |   | |___| |___| |   /  \                                         |
+ *  |   |_____|_____|_|  /_/\_\        W A R                           |
+ *  |------------------------------------------------------------------|
+ *  |  Fichier     : css/style.css                                     |
+ *  |  Description : Style ELYX (blanc + turquoise, futuriste) du HUD, |
+ *  |                de la boutique, des contrôles et des menus.       |
+ *  |------------------------------------------------------------------|
+ *  |  Propriété de ELYX et de Seven. Tous droits réservés.            |
+ * <|------------------------------------------------------------------|>
+ */
+
+/* VOICE  : jeu de guerre futuriste, net et lumineux
+   IDEA   : console de commandement ELYX au-dessus d'un champ de bataille néon
+   PICTURE: le champ de bataille lui-même, plein écran
+   COLOUR : nuit bleu-noir, blanc, turquoise ELYX ; rouge pour les Ombres
+   TYPE   : Orbitron (titres, chiffres) + Rajdhani (texte)                */
+
+:root {
+  color-scheme: dark;
+  --bg: #04080f; --ink: #eafcff; --dim: #8fb3bf;
+  --tq: #22e3d3; --tq2: #0fa8a0; --red: #ff3d6e;
+  --panel: rgba(5, 18, 27, 0.9); --line: rgba(34, 227, 211, 0.35);
+  --cut: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body { font: 600 16px/1.35 'Rajdhani', system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--tq); outline-offset: 2px; }
+.hidden { display: none !important; }
+.gem { display: inline-block; width: 10px; height: 10px; background: var(--tq); transform: rotate(45deg); box-shadow: 0 0 8px var(--tq); flex: none; }
+
+#app { position: fixed; inset: 0; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---------- Barre du haut ---------- */
+#top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px 5px;
+  background: linear-gradient(#071724, #050e16); border-bottom: 1px solid var(--line); }
+.chip { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px;
+  background: rgba(34, 227, 211, 0.08); border: 1px solid var(--line); clip-path: var(--cut); }
+.chip b { font: 700 15px 'Orbitron', sans-serif; }
+.chip small { font-size: 13px; color: var(--dim); }
+.bars { flex: 1; display: flex; gap: 8px; min-width: 180px; }
+.bar { position: relative; flex: 1; height: 22px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(90deg, var(--tq2), var(--tq)); transition: width .2s; }
+.bar.e { border-color: rgba(255, 61, 110, 0.45); }
+.bar.e i { left: auto; right: 0; background: linear-gradient(270deg, #a3123a, var(--red)); }
+.bar span { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 8px; font-size: 13px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+.bar.e span { justify-content: flex-end; }
+.bar.mini { width: 90px; flex: none; height: 8px; }
+.icon { width: 44px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); background: rgba(34, 227, 211, 0.08); clip-path: var(--cut); }
+.icon svg { width: 18px; height: 18px; fill: var(--tq); stroke: var(--tq); }
+.icon.sm { width: 36px; height: 30px; }
+#mini { flex-basis: 100%; width: 100%; height: 16px; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Superpositions du champ de bataille ---------- */
+.lvlTag { position: absolute; right: 10px; top: 8px; font-size: 13px; color: var(--dim); pointer-events: none; text-shadow: 0 1px 3px #000; }
+#toast { position: absolute; top: 34px; left: 50%; transform: translate(-50%, -8px); width: max-content; max-width: min(92%, 540px);
+  padding: 8px 16px; background: var(--panel); border: 1px solid var(--line); text-align: center; font-size: 15px;
+  opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; clip-path: var(--cut); }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+#ctrl { position: absolute; inset: 0; pointer-events: none; }
+.ctop { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 12px;
+  background: var(--panel); border: 1px solid var(--line); pointer-events: auto; clip-path: var(--cut); }
+.ctop span { font: 700 13px 'Orbitron', sans-serif; color: var(--tq); }
+.pad { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 12px; }
+.pbtn { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(5, 18, 27, 0.75); border: 2px solid var(--tq); touch-action: none; }
+.pbtn svg { width: 26px; height: 26px; fill: var(--tq); }
+.pbtn.down { background: var(--tq); }
+.pbtn.down svg { fill: #03121a; }
+.pbtn.atk { position: absolute; right: 14px; bottom: 12px; width: 84px; height: 84px; font: 800 12px 'Orbitron', sans-serif; color: var(--tq); }
+.pbtn.atk.down { color: #03121a; }
+
+/* ---------- Barre du bas ---------- */
+#bot { display: flex; gap: 8px; padding: 6px 8px; background: linear-gradient(#050e16, #071724); border-top: 1px solid var(--line); }
+.stances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 188px; flex: none; }
+.stances button { min-height: 40px; padding: 0 6px; font-size: 15px; background: rgba(34, 227, 211, 0.07); border: 1px solid var(--line); clip-path: var(--cut); }
+.stances button.on { background: var(--tq); color: #03121a; border-color: var(--tq); }
+.stances button[data-st="attack"].on { background: var(--red); border-color: var(--red); color: #fff; }
+.stances .lead { color: var(--tq); }
+.shop { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.shop::-webkit-scrollbar { display: none; }
+.unit { position: relative; flex: 0 0 74px; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 0 2px 5px; background: rgba(34, 227, 211, 0.06); border: 1px solid var(--line); clip-path: var(--cut); transition: background .15s; }
+.unit:active { background: rgba(34, 227, 211, 0.22); }
+.unit canvas { width: 44px; height: 44px; }
+.unit .nm { font-size: 13px; line-height: 1.1; }
+.unit .cost { display: flex; align-items: center; gap: 5px; font: 700 11px 'Orbitron', sans-serif; color: var(--tq); }
+.unit .cost .gem { width: 6px; height: 6px; }
+.unit.off { opacity: 0.45; }
+.unit .prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--tq); box-shadow: 0 0 6px var(--tq); }
+.unit .qn { position: absolute; top: 4px; right: 8px; font: 800 13px 'Orbitron', sans-serif; color: var(--tq); }
+.unit kbd { position: absolute; top: 4px; left: 9px; font: 600 11px 'Rajdhani', sans-serif; color: var(--dim); }
+
+/* ---------- Écrans ---------- */
+.screen { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px;
+  overflow-y: auto; background: radial-gradient(circle at 50% 35%, rgba(4, 14, 22, 0.45), rgba(2, 6, 11, 0.92)); }
+.panel { width: min(520px, 100%); margin: auto; padding: 26px; background: var(--panel); border: 1px solid var(--line); clip-path: var(--cut); }
+.panel.wide { width: min(880px, 100%); }
+.panel.small { width: min(400px, 100%); }
+.panel.center { text-align: center; }
+.logo { font: 900 clamp(52px, 13vw, 96px)/1 'Orbitron', sans-serif; letter-spacing: 0.06em; color: #fff;
+  text-shadow: 0 0 28px rgba(34, 227, 211, 0.55); }
+.logo span { display: block; margin-top: 6px; font-size: 0.34em; letter-spacing: 0.7em; padding-left: 0.7em; color: var(--tq); }
+.sub { margin: 14px 0 6px; color: var(--dim); font-size: 17px; }
+h2 { margin: 0 0 14px; font: 800 28px 'Orbitron', sans-serif; color: #fff; }
+h2.win { color: var(--tq); } h2.lose { color: var(--red); }
+.menuBtns { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.menuBtns button { min-height: 52px; font: 800 16px 'Orbitron', sans-serif; letter-spacing: 0.04em; background: var(--tq); color: #03121a; clip-path: var(--cut); transition: transform .12s, filter .12s; }
+.menuBtns button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.menuBtns button em { display: block; font: 600 13px 'Rajdhani', sans-serif; letter-spacing: 0; }
+.menuBtns button em:empty { display: none; }
+button.ghost { background: rgba(34, 227, 211, 0.08); color: var(--ink); border: 1px solid var(--line); }
+button.sm { min-height: 40px; padding: 0 16px; clip-path: var(--cut); }
+.hint { display: none; margin: 16px 0 0; font-size: 14px; color: var(--dim); }
+.owner { margin: 18px 0 0; font-size: 13px; color: var(--dim); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.head h2 { margin: 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.card { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 14px 16px; min-height: 110px;
+  background: rgba(34, 227, 211, 0.06); border: 1px solid var(--line); clip-path: var(--cut); transition: background .15s; }
+.card:hover { background: rgba(34, 227, 211, 0.16); }
+.card .num { font: 700 12px 'Orbitron', sans-serif; color: var(--tq); }
+.card b { font: 800 17px 'Orbitron', sans-serif; color: #fff; }
+.card .foe { color: var(--dim); }
+.card small { margin-top: auto; font-size: 14px; color: var(--tq); }
+.card.done small { color: #9df5ec; }
+.card.lock { opacity: 0.4; cursor: not-allowed; }
+.card.lock small { color: var(--dim); }
+
+.rules { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.rules li { padding: 8px 12px; background: rgba(34, 227, 211, 0.05); border-left: 2px solid var(--tq); font-weight: 500; }
+.rules b { display: inline-block; min-width: 82px; color: var(--tq); font-weight: 700; }
+.units { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.hu { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); }
+.hu canvas { width: 52px; height: 52px; flex: none; }
+.hu em { font-style: normal; font-size: 13px; color: var(--tq); }
+.hu p { margin: 2px 0 0; font-size: 14px; font-weight: 500; color: var(--dim); }
+
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.stats div { padding: 10px; background: rgba(34, 227, 211, 0.06); border: 1px solid var(--line); }
+.stats span { display: block; font-size: 13px; color: var(--dim); }
+.stats b { font: 800 20px 'Orbitron', sans-serif; }
+#endText { color: var(--dim); }
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 640px) {
+  .stances { width: 150px; }
+  .stances button { font-size: 14px; }
+  .bars { order: 5; flex-basis: 100%; }
+  #mini { order: 6; }
+  .unit { flex-basis: 68px; }
+}
+@media (orientation: portrait) and (max-width: 700px) { .hint { display: block; } }
+@media (max-height: 430px) {
+  #top { padding: 4px 8px 3px; }
+  .chip, .bar { height: 26px; }
+  .stances button { min-height: 34px; }
+  .unit { height: 72px; }
+  .unit canvas { width: 36px; height: 36px; }
+  .pbtn { width: 56px; height: 56px; }
+  .pbtn.atk { width: 70px; height: 70px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
