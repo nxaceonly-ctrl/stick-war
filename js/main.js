@@ -24,26 +24,26 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
-    const scale = Math.min(r.height / CFG.VIEW_MIN_H, r.width / (r.width < r.height ? 420 : CFG.VIEW_MIN_W), 2);
+    const minW = r.width < r.height ? 420 : CFG.VIEW_MIN_W;
+    const scale = Math.min(r.height / CFG.VIEW_MIN_H, r.width / minW, 2);
     Object.assign(Game.view, { scale, dpr, k: scale * dpr, w: r.width / scale, groundPx: (r.height - CFG.GROUND_PAD * scale) * dpr });
     Game.clampCam();
   };
 
   Save.load();
   Render.init();
+  resize();
   UI.init();
   const ro = new ResizeObserver(resize);
   ro.observe(stage);
-  resize();
 
   let last = performance.now(), T = 0;
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now; T += dt;
-    if (Game.running) Game.update(dt);
-    else Game.cam.x = (Math.sin(T * 0.07) * 0.5 + 0.5) * Math.max(0, CFG.WORLD_W - Game.view.w);
+    Game.update(dt);
     Render.frame(ctx, Game.view, Game, T);
-    if (Game.running) UI.tick(dt);
+    UI.tick(dt);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

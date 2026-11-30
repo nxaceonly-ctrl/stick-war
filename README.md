@@ -30,37 +30,49 @@ python -m http.server 8000
 
 ## Modes
 
-- **Campagne** : 6 niveaux, une nouvelle unité débloquée au fil des niveaux. La progression est sauvegardée dans le navigateur.
-- **Survie** : des vagues de Corrompus de plus en plus fortes, avec ton record.
+- **Campagne** : 6 niveaux, avec une difficulté au choix (Normal, Difficile, Cauchemar) et un boss final, le Souverain des Ombres. Chaque victoire rapporte jusqu'à 3 étoiles selon l'état du Noyau.
+- **Survie** : des vagues de Corrompus de plus en plus fortes, avec ton record (1 étoile toutes les 5 vagues).
+- **Arsenal** : dépense tes étoiles en améliorations permanentes (PV, dégâts, récolte, Noyau, tourelle, cristaux de départ).
 
-## Unités
+## Défenses
 
-| Unité | Coût | Rôle |
-|---|---|---|
-| Collecteur | 150 | Extrait les cristaux |
-| Lame | 125 | Combattant rapide |
-| Tireur | 300 | Arc à plasma, longue portée |
-| Garde | 500 | Bouclier et lance, -35 % de dégâts subis |
-| Arcaniste | 900 | Orbes explosives de zone |
-| Titan | 1500 | Géant dévastateur |
+- **Tourelle** devant le Noyau, améliorable jusqu'au niveau 3.
+- **Repli** : l'armée rentre dans le Noyau et se soigne, des archers montent sur les remparts (plus si tu as des Tireurs) et un dôme absorbe 60 % des dégâts.
+- **Rayon du Noyau** : il frappe automatiquement les ennemis trop proches.
+
+## Unités et capacités
+
+| Unité | Coût | Rôle | Capacité |
+|---|---|---|---|
+| Collecteur | 150 | Extrait les cristaux | — |
+| Lame | 125 | Combattant rapide | Ruée (F) |
+| Tireur | 300 | Arc à plasma, longue portée | Salve (G) |
+| Garde | 500 | Bouclier et lance, -35 % de dégâts subis | Mur (H) |
+| Arcaniste | 900 | Orbes explosives de zone | Pluie d'orbes (J) |
+| Titan | 1500 | Géant dévastateur | Séisme (K) |
 
 ## Commandes
 
-- **Ordres** : Repli (l'armée rentre dans le Noyau et se soigne), Défendre, Attaquer.
+- **Ordres** : Repli, Défendre, Attaquer.
 - **Contrôle direct** : touche un combattant pour le diriger, ses coups font +50 % de dégâts.
 - **Caméra** : glisse sur le champ de bataille ou touche la mini-carte.
-- **Clavier** : `1`–`6` recruter · `X` défendre · `C` attaquer · `V` repli · `E` contrôler · flèches ou `A`/`D` bouger · `Espace` frapper · `Échap` pause.
+- **Clavier** : `1`–`6` recruter · `T` tourelle · `F` `G` `H` `J` `K` capacités · `X` défendre · `C` attaquer · `V` repli · `E` contrôler · flèches ou `A`/`D` bouger · `Espace` frapper · `Échap` pause.
 
 ## Structure
 
 ```
-index.html        page, HUD et écrans
-css/style.css     style ELYX
-js/config.js      réglages, unités, niveaux
-js/render.js      dessin du monde et des unités
-js/units.js       comportement des unités
-js/ai.js          IA des Ombres et vagues de Survie
-js/game.js        moteur de partie et sauvegarde
-js/ui.js          menus, boutique, contrôles
-js/main.js        démarrage et boucle
+index.html            page, HUD et écrans
+css/style.css         style ELYX
+js/config.js          réglages, unités, capacités, défenses, niveaux
+js/progress.js        sauvegarde, étoiles, Arsenal
+js/audio.js           bruitages et musique synthwave (Web Audio)
+js/render-world.js    décor, Noyaux, défenses, effets
+js/render-units.js    squelettes animés et armes
+js/units.js           comportement des unités et du boss
+js/defense.js         tourelle, archers, dôme, rayon
+js/abilities.js       capacités spéciales
+js/ai.js              IA des Ombres et vagues de Survie
+js/game.js            moteur de partie
+js/ui.js              menus, boutique, contrôles
+js/main.js            démarrage et boucle
 ```

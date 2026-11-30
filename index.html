@@ -8,8 +8,9 @@
   |   |_____|_____|_|  /_/\_\        W A R                           |
   |__________________________________________________________________|
   |  Fichier     : index.html                                        |
-  |  Description : Page du jeu ELYX WAR : HUD, boutique, contrôles   |
-  |                et écrans (menu, campagne, aide, pause, fin).     |
+  |  Description : Page du jeu ELYX WAR : HUD, boutique, capacités,  |
+  |                contrôles et écrans (menu, campagne, Arsenal,     |
+  |                aide, pause, fin de partie).                      |
   |__________________________________________________________________|
   |  Propriété de ELYX et de Seven. Tous droits réservés.            |
  <|__________________________________________________________________|>
@@ -25,13 +26,17 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></symbol>
+</svg>
+
 <div id="app">
-  <!-- Barre du haut : ressources, Noyaux, pause, mini-carte -->
+  <!-- Barre du haut -->
   <header id="top" class="hidden">
     <div class="chip"><i class="gem"></i><b id="crys">0</b></div>
     <div class="chip"><small>Pop</small><b id="pop">0/40</b></div>
     <div class="bars">
-      <div class="bar p"><i id="hpP"></i><span>Noyau ELYX</span></div>
+      <div class="bar p"><i id="hpP"></i><em id="shP"></em><span>Noyau ELYX</span></div>
       <div class="bar e"><i id="hpE"></i><span id="labelE">Monolithe</span></div>
     </div>
     <button class="icon" data-act="pause" aria-label="Pause">
@@ -43,8 +48,9 @@
   <!-- Champ de bataille -->
   <main id="stage">
     <canvas id="world"></canvas>
-    <div id="lvlName" class="lvlTag"></div>
+    <div id="banner"><h3 id="bannerTitle"></h3><p id="bannerSub"></p></div>
     <div id="toast" role="status"></div>
+    <div id="abilities"></div>
     <div id="ctrl" class="hidden">
       <div class="ctop">
         <span id="ctrlName">Lame</span>
@@ -61,7 +67,7 @@
     </div>
   </main>
 
-  <!-- Barre du bas : ordres + recrutement -->
+  <!-- Barre du bas -->
   <footer id="bot" class="hidden">
     <div class="stances" id="stances">
       <button data-st="retreat">Repli</button>
@@ -69,30 +75,53 @@
       <button data-st="attack">Attaquer</button>
       <button data-act="lead" class="lead">Contrôler</button>
     </div>
-    <div class="shop" id="shop"></div>
+    <div class="shop" id="shop">
+      <button class="unit tower" id="towerBtn" data-act="tower" aria-label="Construire ou améliorer la tourelle">
+        <kbd>T</kbd>
+        <svg viewBox="0 0 48 48"><path d="M10 44h28l-5-8H15z"/><rect x="21" y="18" width="6" height="18"/><rect x="14" y="10" width="16" height="10" rx="3"/><rect x="29" y="13" width="11" height="3"/></svg>
+        <span class="nm">Tourelle</span>
+        <span class="cost" id="towerCost"><i class="gem"></i>400</span>
+      </button>
+    </div>
   </footer>
 </div>
 
 <!-- Menu principal -->
-<section class="screen" id="menu">
-  <div class="panel center">
+<section class="screen menuScreen" id="menu">
+  <div class="panel">
     <div class="logo">ELYX<span>WAR</span></div>
     <p class="sub">Récolte. Recrute. Écrase les Ombres.</p>
     <div class="menuBtns">
       <button data-act="levels">Campagne</button>
       <button data-act="survie">Survie <em id="bestWave"></em></button>
+      <button data-act="arsenal" class="ghost">Arsenal <em id="menuStars"></em></button>
       <button data-act="howto" class="ghost">Comment jouer</button>
+    </div>
+    <div class="toggles">
+      <button data-act="sfx" id="tSfx">Son : oui</button>
+      <button data-act="music" id="tMusic">Musique : oui</button>
     </div>
     <p class="hint">Sur téléphone, tourne l’écran en mode paysage.</p>
     <p class="owner">ELYX · Seven</p>
   </div>
 </section>
 
-<!-- Sélection des niveaux -->
+<!-- Campagne -->
 <section class="screen hidden" id="levels">
   <div class="panel wide">
-    <div class="head"><h2>Campagne</h2><button class="ghost sm" data-act="menu">Retour</button></div>
+    <div class="head"><h2>Campagne</h2><div class="headBtns"><button class="ghost sm" data-act="arsenal">Arsenal</button><button class="ghost sm" data-act="menu">Retour</button></div></div>
+    <div class="diff" id="diff"></div>
     <div class="grid" id="levelGrid"></div>
+  </div>
+</section>
+
+<!-- Arsenal -->
+<section class="screen hidden" id="arsenal">
+  <div class="panel wide">
+    <div class="head"><h2>Arsenal</h2><button class="ghost sm" data-act="back">Retour</button></div>
+    <p class="starInfo"><svg class="st"><use href="#star"/></svg><b id="freeStars">0</b> étoiles disponibles <small id="starHint"></small></p>
+    <div class="grid" id="upGrid"></div>
+    <button class="ghost sm refund" data-act="refund">Récupérer toutes mes étoiles</button>
   </div>
 </section>
 
@@ -102,13 +131,17 @@
     <div class="head"><h2>Comment jouer</h2><button class="ghost sm" data-act="menu">Retour</button></div>
     <ul class="rules">
       <li><b>But</b> Détruis le Monolithe des Ombres avant qu’elles ne détruisent ton Noyau. En Survie, tiens le plus de vagues possible.</li>
-      <li><b>Cristaux</b> Les Collecteurs extraient les cristaux près de ton Noyau. Plus tu en as, plus tu recrutes vite.</li>
-      <li><b>Recruter</b> Touche une unité en bas de l’écran. Chacune coûte des cristaux et de la population (40 max).</li>
-      <li><b>Ordres</b> Repli : l’armée rentre dans le Noyau et se soigne. Défendre : elle tient la ligne. Attaquer : elle fonce sur l’ennemi.</li>
-      <li><b>Contrôle</b> Touche un de tes combattants (ou « Contrôler ») pour le diriger toi-même. Ses coups font +50 % de dégâts.</li>
-      <li><b>Caméra</b> Glisse sur le champ de bataille ou touche la mini-carte.</li>
-      <li><b>Clavier</b> 1 à 6 recruter · X défendre · C attaquer · V repli · E contrôler · flèches ou A/D bouger · Espace frapper · Échap pause.</li>
+      <li><b>Cristaux</b> Les Collecteurs extraient les cristaux près de ton Noyau.</li>
+      <li><b>Ordres</b> Défendre : l’armée tient la ligne. Attaquer : elle fonce. Repli : elle rentre dans le Noyau et se soigne, pendant que des archers montent sur les remparts (plus si tu as des Tireurs) et qu’un dôme absorbe 60 % des dégâts.</li>
+      <li><b>Tourelle</b> Construis-la devant ton Noyau et améliore-la jusqu’au niveau 3. Le Noyau tire aussi un rayon sur les ennemis trop proches.</li>
+      <li><b>Capacités</b> Les boutons en haut à droite lancent une capacité pour tout un type d’unité.</li>
+      <li><b>Contrôle</b> Touche un combattant (ou « Contrôler ») pour le diriger toi-même : +50 % de dégâts.</li>
+      <li><b>Étoiles</b> Gagne jusqu’à 3 étoiles par niveau selon l’état de ton Noyau, et dépense-les dans l’Arsenal.</li>
+      <li><b>Clavier</b> 1–6 recruter · T tourelle · F G H J K capacités · X défendre · C attaquer · V repli · E contrôler · flèches ou A/D bouger · Espace frapper · Échap pause.</li>
     </ul>
+    <h3>Capacités</h3>
+    <div class="units" id="howAbilities"></div>
+    <h3>Unités</h3>
     <div class="units" id="howUnits"></div>
   </div>
 </section>
@@ -117,10 +150,15 @@
 <section class="screen hidden" id="pause">
   <div class="panel center small">
     <h2>Pause</h2>
+    <p class="sub" id="pauseInfo"></p>
     <div class="menuBtns">
       <button data-act="resume">Reprendre</button>
       <button data-act="restart" class="ghost">Recommencer</button>
       <button data-act="menu" class="ghost">Menu principal</button>
+    </div>
+    <div class="toggles">
+      <button data-act="sfx" class="tSfx">Son : oui</button>
+      <button data-act="music" class="tMusic">Musique : oui</button>
     </div>
   </div>
 </section>
@@ -129,10 +167,14 @@
 <section class="screen hidden" id="end">
   <div class="panel center small">
     <h2 id="endTitle">Victoire</h2>
+    <div class="starsRow" id="endStars">
+      <svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg>
+    </div>
     <p id="endText"></p>
     <div class="stats" id="endStats"></div>
     <div class="menuBtns">
       <button data-act="next" id="btnNext">Niveau suivant</button>
+      <button data-act="arsenal" class="ghost" id="btnArsenal">Arsenal</button>
       <button data-act="restart" class="ghost">Rejouer</button>
       <button data-act="menu" class="ghost">Menu principal</button>
     </div>
@@ -140,8 +182,13 @@
 </section>
 
 <script src="js/config.js"></script>
-<script src="js/render.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render-world.js"></script>
+<script src="js/render-units.js"></script>
 <script src="js/units.js"></script>
+<script src="js/defense.js"></script>
+<script src="js/abilities.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>

@@ -6,47 +6,75 @@
  *  |   |_____|_____|_|  /_/\_\        W A R                           |
  *  |------------------------------------------------------------------|
  *  |  Fichier     : js/ai.js                                          |
- *  |  Description : Cerveau des Ombres en campagne (économie,         |
- *  |                recrutement, attaque) et vagues du mode Survie.   |
+ *  |  Description : Cerveau d'une armée IA (économie, recrutement,    |
+ *  |                tourelle, ordres, capacités, boss) et vagues du   |
+ *  |                mode Survie.                                      |
  *  |------------------------------------------------------------------|
  *  |  Propriété de ELYX et de Seven. Tous droits réservés.            |
  * <|------------------------------------------------------------------|>
  */
 
-/* ---------- IA de campagne ---------- */
-const AI = {
-  t: 0,
-  next: null,
-
-  reset() { this.t = 2; this.next = null; },
+/* ---------- IA d'une armée (campagne, et les deux camps de la démo) ---------- */
+class Brain {
+  constructor(side, cfg) {
+    this.side = side; this.c = cfg;
+    this.t = 1.5; this.next = null; this.bossDone = false;
+  }
 
   update(dt, G) {
-    const L = G.L, S = G.sides[1];
-    S.crystals += L.income * dt;
+    const c = this.c, me = this.side, S = G.sides[me];
+    S.crystals += c.income * dt;
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.7;
 
-    let miners = 0, army = 0, foeArmy = 0;
+    let miners = 0, army = 0, foeArmy = 0, foeNear = 0;
     for (const u of G.units) {
       if (u.dead) continue;
-      if (u.side === 1) { if (u.fighter) army += u.def.pop; else miners++; }
-      else if (u.fighter) foeArmy += u.def.pop;
+      if (u.side === me) { if (u.fighter) army += u.def.pop; else miners++; }
+      else if (u.fighter) {
+        foeArmy += u.def.pop;
+        if (Math.abs(u.x - CFG.BASE_X[me]) < 700) foeNear++;
+      }
     }
-    const q = S.queue;
-    miners += q.collecteur ? q.collecteur.n : 0;
+    if (S.queue.collecteur) miners += S.queue.collecteur.n;
 
-    if (miners < L.miners) G.buy(1, 'collecteur');
-    else if (G.time >= L.delay) {
-      if (!this.next) this.next = L.roster[Math.floor(Math.random() * L.roster.length)];
-      if (G.buy(1, this.next) === true) this.next = null;
+    /* Économie et recrutement */
+    if (miners < c.miners) G.buy(me, 'collecteur');
+    else if (G.time >= c.delay) {
+      if (S.def.turret < c.turret) {
+        const cost = Defense.turretCost(G, me);
+        if (cost !== null && S.crystals > cost + 250) Defense.build(G, me);
+      }
+      if (!this.next) this.next = c.roster[Math.floor(Math.random() * c.roster.length)];
+      if (G.buy(me, this.next) === true) this.next = null;
     }
 
-    const strong = army >= L.attackAt && (army >= foeArmy * 0.8 || army >= CFG.POP_CAP - 12);
-    if (S.stance !== 'attack' && strong) S.stance = 'attack';
-    else if (S.stance === 'attack' && army < Math.ceil(L.attackAt / 2)) S.stance = 'defend';
-  },
-};
+    /* Ordres */
+    const strong = army >= c.attackAt && (army >= foeArmy * 0.8 || army >= CFG.POP_CAP - 12);
+    if (S.stance !== 'retreat' && foeArmy > army * 1.8 && foeNear >= 3 && army < c.attackAt) S.stance = 'retreat';
+    else if (S.stance === 'retreat' && (foeNear === 0 || army >= foeArmy)) S.stance = 'defend';
+    else if (S.stance === 'defend' && strong) S.stance = 'attack';
+    else if (S.stance === 'attack' && army < Math.ceil(c.attackAt / 2)) S.stance = 'defend';
+
+    /* Capacités */
+    if (c.abilities && S.stance !== 'retreat') {
+      for (const type in ABILITIES) {
+        if (Abilities.ready(G, me, type) && Abilities.useful(G, me, type) && Math.random() < 0.4) Abilities.cast(G, me, type);
+      }
+    }
+
+    /* Boss final */
+    if (c.boss && !this.bossDone && S.core && (S.core.hp / S.core.max < 0.65 || G.time > 170)) {
+      this.bossDone = true;
+      const b = G.spawn(me, 'souverain', CFG.BASE_X[me] - 60 * (me === 0 ? -1 : 1));
+      G.boss = b; G.shake = 20;
+      G.sparks(b.x, -80, PAL.red, 60, 360);
+      Sound.play('boss');
+      UI.toast('Le Souverain des Ombres entre dans la bataille !', 3);
+    }
+  }
+}
 
 /* ---------- Vagues du mode Survie ---------- */
 const Waves = {
@@ -58,7 +86,7 @@ const Waves = {
     if (this.pending.length) {
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
-        G.spawn(1, this.pending.shift(), CFG.WORLD_W - 40, 1 + this.n * 0.07);
+        G.spawn(1, this.pending.shift(), CFG.WORLD_W - 40, { hp: 1 + this.n * 0.07, dmg: 1 + this.n * 0.03 });
         this.spawnT = 0.8;
       }
       return;
@@ -70,6 +98,7 @@ const Waves = {
       const r = 150 + this.n * 40;
       G.sides[0].crystals += r;
       UI.toast(`Vague ${this.n} repoussée · +${r} cristaux`, 2.5);
+      Sound.play('coin');
       this.timer = 10;
     }
     this.timer -= dt;
@@ -77,7 +106,8 @@ const Waves = {
       this.n++;
       this.pending = this.build(this.n);
       this.active = true; this.spawnT = 0;
-      UI.toast(`Vague ${this.n} en approche`, 2);
+      UI.banner(`Vague ${this.n}`, this.n % 5 === 0 ? 'Des Titans corrompus arrivent' : 'Les Corrompus approchent');
+      Sound.play('wave');
     }
   },
 
